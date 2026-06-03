@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Fine-Tuning Lab｜從閉源到企業專屬模型</title>
+  <style>
+    :root{
+      --ink:#102033; --muted:#43556b; --paper:#fffaf3; --white:#ffffff;
+      --purple:#6c3df4; --pink:#ff4fa3; --orange:#ff8a00; --yellow:#ffd166;
+      --green:#06b67e; --cyan:#00b4d8; --blue:#2563eb; --red:#ef4444;
+      --line:rgba(16,32,51,.14); --shadow:0 18px 45px rgba(16,32,51,.16);
+      --fs-base:21px; --fs-lead:25px; --fs-h2:42px; --fs-h3:28px;
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth}
+    body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;background:
+      radial-gradient(circle at 8% 8%,rgba(255,79,163,.16),transparent 24%),
+      radial-gradient(circle at 92% 12%,rgba(0,180,216,.18),transparent 24%),
+      linear-gradient(180deg,#fff7ed 0%,#eef7ff 42%,#fffaf3 100%);color:var(--ink);line-height:1.85;font-size:var(--fs-base)}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(16,32,51,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(16,32,51,.04) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(180deg,transparent,black 12%,black 88%,transparent);z-index:-1}
+    header{background:linear-gradient(125deg,#4213b8 0%,#2563eb 35%,#00b4d8 68%,#06b67e 100%);color:white;padding:86px 32px 76px;position:relative;overflow:hidden;border-bottom:12px solid #ffd166}
+    header:before{content:"";position:absolute;left:-80px;bottom:-100px;width:380px;height:380px;background:rgba(255,209,102,.28);border-radius:42% 58% 58% 42%;filter:blur(1px)}
+    header:after{content:"";position:absolute;right:-90px;top:-110px;width:430px;height:430px;background:rgba(255,79,163,.23);border-radius:50%;box-shadow:-120px 180px 0 rgba(255,255,255,.12)}
+    .wrap{max-width:1440px;margin:0 auto}.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center;position:relative;z-index:1}
+    h1{font-size:68px;line-height:1.08;margin:0 0 24px;font-weight:1000;letter-spacing:-2px;text-shadow:0 8px 24px rgba(0,0,0,.22)}
+    .subtitle{font-size:28px;color:#fff7ed;max-width:960px;font-weight:650;text-shadow:0 4px 18px rgba(0,0,0,.16)}
+    .hero-card{background:rgba(255,255,255,.92);color:#102033;border:4px solid rgba(255,255,255,.7);border-radius:34px;padding:34px;box-shadow:0 30px 80px rgba(0,0,0,.25);transform:rotate(1deg)}
+    .hero-card h2{font-size:32px;margin:0 0 12px}.hero-card b{color:#b91c1c;background:#fff3b0;border-radius:10px;padding:0 6px}.hero-card p{font-size:23px;color:#263548}
+    .pill{display:inline-flex;gap:8px;align-items:center;border-radius:999px;padding:10px 18px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35);margin:4px 8px 10px 0;color:#fff;font-size:18px;font-weight:900;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+    nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:3px solid rgba(37,99,235,.22);box-shadow:0 10px 30px rgba(16,32,51,.10)}
+    .nav-inner{max-width:1440px;margin:0 auto;display:flex;gap:12px;overflow:auto;padding:14px 22px}.nav-inner a{white-space:nowrap;text-decoration:none;color:#102033;background:#fff;border:2px solid var(--line);padding:10px 17px;border-radius:999px;font-size:18px;font-weight:950}.nav-inner a:nth-child(3n+1){border-color:#ff4fa3}.nav-inner a:nth-child(3n+2){border-color:#00b4d8}.nav-inner a:nth-child(3n){border-color:#ff8a00}.nav-inner a:hover{background:#102033;color:white;transform:translateY(-2px)}
+    section{max-width:1440px;margin:0 auto;padding:74px 30px;position:relative}.section-title{display:flex;align-items:center;gap:18px;margin-bottom:24px}.num{background:linear-gradient(135deg,#ff4fa3,#6c3df4);color:white;border-radius:22px;padding:10px 18px;font-weight:1000;font-size:25px;box-shadow:0 12px 28px rgba(108,61,244,.25)}
+    .section-title h2{font-size:var(--fs-h2);line-height:1.2;margin:0;font-weight:1000;letter-spacing:-1px}.lead{font-size:var(--fs-lead);color:#304156;max-width:1180px;font-weight:650;line-height:1.75}
+    .grid{display:grid;gap:24px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .card{background:rgba(255,255,255,.96);border:3px solid rgba(16,32,51,.12);border-radius:30px;padding:30px;box-shadow:var(--shadow);position:relative;overflow:hidden}.card:before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(90deg,#ff4fa3,#ff8a00,#ffd166,#06b67e,#00b4d8,#6c3df4)}
+    .card h3{margin:0 0 14px;font-size:var(--fs-h3);line-height:1.25;font-weight:1000}.card h4{margin:18px 0 8px;font-size:24px}.card p,.card li{color:#334155;font-size:21px}.badge{display:inline-block;padding:6px 13px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-weight:1000;font-size:17px;margin:4px 6px 4px 0}.badge.green{background:#d1fae5;color:#047857}.badge.orange{background:#ffedd5;color:#c2410c}.badge.red{background:#fee2e2;color:#b91c1c}
+    .big-choice{cursor:pointer;transition:.22s}.big-choice:nth-child(1){background:linear-gradient(180deg,#ffffff,#fff0f7)}.big-choice:nth-child(2){background:linear-gradient(180deg,#ffffff,#effaf6)}.big-choice:nth-child(3){background:linear-gradient(180deg,#ffffff,#fff7df)}.big-choice:hover{transform:translateY(-8px) scale(1.01);box-shadow:0 28px 58px rgba(16,32,51,.20)}.answer-box{display:none;margin-top:18px;padding:20px;border-radius:20px;background:#fff;border-left:10px solid var(--purple);box-shadow:inset 0 0 0 2px rgba(108,61,244,.08);font-size:21px}
+    .mind{background:linear-gradient(135deg,#0b1220,#312e81 55%,#075985);color:white;border-radius:36px;padding:34px;box-shadow:0 26px 68px rgba(15,23,42,.28)}.node{background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.22);border-radius:24px;padding:20px;margin:14px 0;font-size:22px}.node b{color:#fde68a}.tree{margin-left:26px;border-left:5px dashed rgba(255,255,255,.35);padding-left:24px}
+    .tech-card{min-height:330px;position:relative;perspective:1000px}.flip{position:relative;height:100%;min-height:330px;transition:transform .65s;transform-style:preserve-3d}.tech-card:hover .flip{transform:rotateY(180deg)}.front,.back{position:absolute;inset:0;background:white;border:3px solid rgba(16,32,51,.12);border-radius:30px;padding:28px;backface-visibility:hidden;box-shadow:var(--shadow);overflow:auto}.front:before,.back:before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(90deg,#6c3df4,#00b4d8)}.tech-card:nth-child(3n+1) .front:before,.tech-card:nth-child(3n+1) .back:before{background:linear-gradient(90deg,#ff4fa3,#ff8a00)}.tech-card:nth-child(3n+2) .front:before,.tech-card:nth-child(3n+2) .back:before{background:linear-gradient(90deg,#06b67e,#00b4d8)}.back{transform:rotateY(180deg);background:#fffdf7}
+    .table{width:100%;border-collapse:separate;border-spacing:0;background:white;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);font-size:20px}.table th,.table td{border-bottom:2px solid rgba(16,32,51,.09);padding:18px;text-align:left;vertical-align:top}.table th{background:linear-gradient(90deg,#6c3df4,#2563eb);color:white;font-size:21px}.table tr:nth-child(even) td{background:#f8fbff}.table tr:hover td{background:#fff7df}
+    pre{background:#111827;color:#bbf7d0;border-radius:22px;padding:22px;overflow:auto;font-size:18px;line-height:1.65;border:3px solid rgba(255,255,255,.1)}.warn{border-left:12px solid var(--red);background:#fff5f5}.warn:before{background:linear-gradient(90deg,#ef4444,#ff8a00)}.ok{border-left:12px solid var(--green);background:#effdf7}.ok:before{background:linear-gradient(90deg,#06b67e,#00b4d8)}.note{border-left:12px solid var(--orange);background:#fff8e8}.note:before{background:linear-gradient(90deg,#ff8a00,#ffd166)}.quote{font-size:28px;font-weight:1000;color:#102033;background:linear-gradient(90deg,#fff0f7,#fff8db,#ecfeff);border:3px solid rgba(255,79,163,.18);border-radius:30px;padding:26px 30px;box-shadow:var(--shadow)}
+    label{font-weight:1000;display:block;margin-top:16px;font-size:21px}textarea,input,select{width:100%;border:3px solid rgba(16,32,51,.16);border-radius:18px;padding:15px;font-size:20px;background:white;color:#102033}button{border:0;background:linear-gradient(135deg,#6c3df4,#2563eb);color:white;border-radius:18px;padding:14px 22px;font-size:19px;font-weight:1000;cursor:pointer;margin-top:16px;box-shadow:0 14px 28px rgba(37,99,235,.22)}button:hover{transform:translateY(-2px)}button.secondary{background:#102033}button.green{background:linear-gradient(135deg,#06b67e,#00b4d8)}.result{margin-top:18px;background:#ffffff;border:3px dashed rgba(37,99,235,.35);border-radius:22px;padding:20px;font-size:21px}.score{font-size:46px;font-weight:1000;color:#6c3df4}
+    .slider-row{display:grid;grid-template-columns:1fr 150px;gap:18px;align-items:center}.metric{background:linear-gradient(180deg,#ffffff,#eef7ff);border:3px solid rgba(0,180,216,.18);border-radius:24px;padding:22px;text-align:center;box-shadow:0 10px 24px rgba(16,32,51,.08)}.metric strong{font-size:36px;color:#6c3df4;display:block}.case-tag{font-weight:1000;color:#be123c}.footer{background:linear-gradient(135deg,#102033,#312e81);color:#e0f2fe;padding:50px 22px;text-align:center;font-size:20px;border-top:10px solid #ffd166}.timeline{position:relative;padding-left:34px}.timeline:before{content:"";position:absolute;left:12px;top:6px;bottom:6px;width:7px;background:linear-gradient(#ff4fa3,#ff8a00,#06b67e,#00b4d8,#6c3df4);border-radius:99px}.step{position:relative;margin:24px 0;background:white;border:3px solid rgba(16,32,51,.12);border-radius:26px;padding:24px 28px;box-shadow:var(--shadow)}.step:before{content:"";position:absolute;left:-33px;top:32px;width:24px;height:24px;background:#ffd166;border:5px solid #6c3df4;border-radius:50%}
+    #ch1 .num{background:linear-gradient(135deg,#ff4fa3,#6c3df4)}#ch2 .num{background:linear-gradient(135deg,#2563eb,#00b4d8)}#ch3 .num{background:linear-gradient(135deg,#06b67e,#00b4d8)}#ch4 .num{background:linear-gradient(135deg,#ff8a00,#ff4fa3)}#ch5 .num{background:linear-gradient(135deg,#6c3df4,#2563eb)}#ch6 .num{background:linear-gradient(135deg,#ef4444,#ff8a00)}#ch7 .num{background:linear-gradient(135deg,#06b67e,#ffd166)}#ch8 .num{background:linear-gradient(135deg,#ef4444,#be123c)}#ch9 .num{background:linear-gradient(135deg,#00b4d8,#2563eb)}#ch10 .num{background:linear-gradient(135deg,#102033,#6c3df4)}
+    @media(max-width:900px){:root{--fs-base:18px;--fs-lead:20px;--fs-h2:32px;--fs-h3:24px}.hero,.g2,.g3,.g4{grid-template-columns:1fr}h1{font-size:42px}.subtitle{font-size:21px}.tech-card,.flip{min-height:390px}section{padding:52px 18px}.nav-inner a{font-size:16px}.hero-card{transform:none}}
+    @media print{nav{display:none}body{background:white}section{break-inside:avoid}.card,.table,.quote{box-shadow:none}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap hero">
+    <div>
+      <div class="pill">LLM Fine-Tuning</div><div class="pill">LoRA / QLoRA</div><div class="pill">DPO / RLHF</div><div class="pill">企業 AI 導入</div>
+      <h1>AI Fine-Tuning Lab<br>從閉源模型到企業專屬模型</h1>
+    </div>
+    <div class="hero-card">
+      <p>Fine-Tuning 不是把文件塞進模型，而是讓模型學會<b>特定任務行為、回答格式、語氣、偏好與判斷方式</b>。</p>
+      <p>如果你的問題是「資料常更新、要引用來源、要查文件」，通常應先考慮 <b>RAG</b>。</p>
+    </div>
+  </div>
+</header>
+<nav><div class="nav-inner">
+  <a href="#ch1">1. 核心觀念</a><a href="#ch2">2. 全景圖</a><a href="#ch3">3. 技術卡片</a><a href="#ch4">4. 資料集</a><a href="#ch5">5. LoRA 實驗室</a><a href="#ch6">6. DPO/RLHF</a><a href="#ch7">7. 製造業案例</a><a href="#ch8">8. 踩坑大全</a><a href="#ch9">9. 選型決策器</a><a href="#ch10">10. 教學總結</a>
+</div></nav>
+
+<section id="ch1">
+  <div class="section-title"><span class="num">01</span><h2>Fine-Tuning 到底是什麼？</h2></div>
+  <p class="lead">Fine-Tuning 的本質是：用訓練資料改變模型的輸出行為。</p>
+  <div class="quote">問自己第一個問題：你是想讓模型「知道更多」，還是想讓模型「回答得更像你要的樣子」？</div>
+  <div class="grid g3" style="margin-top:22px">
+    <div class="card big-choice" onclick="showAns('a1')"><h3>我要增加知識</h3><p>例如：公司 SOP、設備手冊、法規、歷史報表。</p><div id="a1" class="answer-box"><b>通常優先用 RAG。</b><br>原因：知識會更新、需要來源、資料量大。Fine-Tuning 不適合當資料庫。</div></div>
+    <div class="card big-choice" onclick="showAns('a2')"><h3>我要固定回答格式</h3><p>例如：一定要先列原因、再列風險、最後列建議。</p><div id="a2" class="answer-box"><b>很適合 SFT + LoRA。</b><br>模型會學會你的格式、語氣、分類方式與回覆習慣。</div></div>
+    <div class="card big-choice" onclick="showAns('a3')"><h3>我要符合主管偏好</h3><p>例如：主管喜歡簡短、可執行、有優先順序。</p><div id="a3" class="answer-box"><b>可考慮 DPO / ORPO / KTO。</b><br>這類方法不是只教標準答案，而是教模型「哪種答案比較好」。</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:22px">
+    <div class="card ok"><h3>Fine-Tuning 適合解決</h3><p>固定格式、企業語氣、分類任務、特定流程、回答風格、程式碼風格、角色行為、偏好對齊。</p></div>
+    <div class="card warn"><h3>Fine-Tuning 不適合直接解決</h3><p>大量知識檢索、即時資料查詢、頻繁更新文件、需要引用出處、精確查表、交易紀錄查詢。</p></div>
+  </div>
+</section>
+
+<section id="ch2">
+  <div class="section-title"><span class="num">02</span><h2>LLM 調整技術全景圖</h2></div>
+  <p class="lead">企業導入 LLM 時，不是只有 Fine-Tuning 一條路。正確順序通常是：先 Prompt，再 RAG，再 Fine-Tuning，最後才是 Continued Pretraining 或 RLHF。</p>
+  <div class="mind">
+    <div class="node"><b>LLM 調整技術</b>：讓通用模型更符合任務需求</div>
+    <div class="tree">
+      <div class="node"><b>Prompt Engineering</b>：不改模型，只改提示詞。成本最低，適合快速驗證。</div>
+      <div class="node"><b>RAG</b>：模型不記資料，而是先查資料再回答。適合企業知識庫。</div>
+      <div class="node"><b>Fine-Tuning</b>：用資料改變模型行為。包含 SFT、LoRA、QLoRA、DPO、ORPO、KTO。</div>
+      <div class="node"><b>Continued Pretraining</b>：用大量文本讓模型吸收領域語料。成本高，適合大型組織。</div>
+      <div class="node"><b>RLHF</b>：用人類回饋與獎勵模型訓練偏好。成本最高，適合大規模產品。</div>
+    </div>
+  </div>
+  <table class="table" style="margin-top:22px"><tr><th>方法</th><th>改變什麼</th><th>成本</th><th>適合情境</th></tr>
+    <tr><td>Prompt</td><td>輸入方式</td><td>低</td><td>快速測試、教學示範</td></tr>
+    <tr><td>RAG</td><td>提供上下文資料</td><td>中</td><td>企業知識庫、文件問答</td></tr>
+    <tr><td>SFT</td><td>回答格式與任務行為</td><td>中</td><td>SOP、客服、分類、固定模板</td></tr>
+    <tr><td>LoRA/QLoRA</td><td>以低成本微調模型</td><td>低～中</td><td>Colab、單張 GPU、企業 PoC</td></tr>
+    <tr><td>DPO/ORPO/KTO</td><td>答案偏好與品質</td><td>中～高</td><td>主管偏好、客服品質、決策建議</td></tr>
+    <tr><td>Continued Pretraining</td><td>模型語言分布與領域熟悉度</td><td>高</td><td>大量專業語料、專屬基礎模型</td></tr>
+  </table>
+</section>
+
+<section id="ch3">
+  <div class="section-title"><span class="num">03</span><h2>常見 Fine-Tuning 技術卡片</h2></div>
+  <p class="lead">滑鼠移到卡片上可翻面。前面看用途，背面看資料格式、適合場景與注意事項。</p>
+  <div class="grid g3">
+    <div class="tech-card"><div class="flip"><div class="front"><h3>SFT</h3><span class="badge">監督式微調</span><p>最常見的微調方式。給模型「問題與標準答案」，讓它模仿正確回答。</p><p>難度：★★　成本：★★</p></div><div class="back"><h3>SFT 教學重點</h3><p>資料格式通常是 instruction / input / output。適合 SOP、客服、分類、摘要格式。</p><pre>{"instruction":"MES結案失敗怎麼辦","output":"請依序檢查..."}</pre><p class="case-tag">坑：標準答案品質差，模型會學壞。</p></div></div></div>
+    <div class="tech-card"><div class="flip"><div class="front"><h3>LoRA</h3><span class="badge green">低成本微調</span><p>不改全部參數，只在模型中加入小型可訓練矩陣。</p><p>難度：★★★　成本：★</p></div><div class="back"><h3>LoRA 白話</h3><p>像在資深員工旁邊加一張「公司回答風格小抄」，不用重訓整個人。</p><p>適合單張 GPU、企業 PoC、小型課程。</p><p class="case-tag">坑：r 設太大不一定更好，資料差仍然沒救。</p></div></div></div>
+    <div class="tech-card"><div class="flip"><div class="front"><h3>QLoRA</h3><span class="badge green">Colab 友善</span><p>把基礎模型 4-bit 量化，再用 LoRA 微調，節省 VRAM。</p><p>難度：★★★　成本：★</p></div><div class="back"><h3>QLoRA 白話</h3><p>像把厚重百科壓縮成輕量版，再加上可訓練的小筆記。</p><p>適合 T4、L4、RTX 4060/4070 等環境。</p><p class="case-tag">坑：量化會帶來些微精度損失，大模型仍需評估 VRAM。</p></div></div></div>
+    <div class="tech-card"><div class="flip"><div class="front"><h3>DPO</h3><span class="badge orange">偏好對齊</span><p>不只告訴模型標準答案，而是告訴它哪個答案比較好。</p><p>難度：★★★★　成本：★★★</p></div><div class="back"><h3>DPO 資料</h3><pre>{"prompt":"銅重超標怎麼辦？","chosen":"先檢查外徑...","rejected":"請重新檢查。"}</pre><p>適合改善主管偏好、客服品質與決策建議。</p><p class="case-tag">坑：chosen/rejected 差異不明顯，效果會很差。</p></div></div></div>
+    <div class="tech-card"><div class="flip"><div class="front"><h3>ORPO</h3><span class="badge orange">SFT + 偏好</span><p>把監督式學習與偏好學習整合，流程比傳統 RLHF 輕量。</p><p>難度：★★★★　成本：★★★</p></div><div class="back"><h3>適合場景</h3><p>當你希望模型既學會標準回答，又避開不好的回答風格，可考慮 ORPO。</p><p>例如通報中心：要簡短、有原因、有下一步。</p><p class="case-tag">坑：仍需要清楚的好壞答案設計。</p></div></div></div>
+    <div class="tech-card"><div class="flip"><div class="front"><h3>KTO</h3><span class="badge orange">好 / 不好</span><p>不一定需要成對比較，只需標註某答案是好或不好。</p><p>難度：★★★　成本：★★</p></div><div class="back"><h3>KTO 白話</h3><p>主管不必每次比較 A/B，只要按讚或倒讚，長期累積即可形成偏好資料。</p><p class="case-tag">坑：標註標準不一致，模型會學到混亂偏好。</p></div></div></div>
+    <div class="tech-card"><div class="flip"><div class="front"><h3>Full Fine-Tuning</h3><span class="badge red">高成本</span><p>更新模型全部參數，效果強但成本高，也容易災難性遺忘。</p><p>難度：★★★★★　成本：★★★★★</p></div><div class="back"><h3>什麼時候用？</h3><p>通常是模型公司或大型組織才會做。一般企業 PoC 不建議從這裡開始。</p><p class="case-tag">坑：資料量不足時，全參數微調可能比不微調更糟。</p></div></div></div>
+    <div class="tech-card"><div class="flip"><div class="front"><h3>Prompt / Prefix Tuning</h3><span class="badge">虛擬提示</span><p>不大幅改模型，只訓練一段可學習的虛擬提示。</p><p>難度：★★★　成本：★</p></div><div class="back"><h3>適合用途</h3><p>建立不同角色模式，例如生管模式、品保模式、設備工程師模式。</p><p class="case-tag">坑：對複雜任務改善有限，現在企業較常用 LoRA。</p></div></div></div>
+    <div class="tech-card"><div class="flip"><div class="front"><h3>Continued Pretraining</h3><span class="badge red">大量語料</span><p>讓模型繼續讀大量領域文本，提升領域語言熟悉度。</p><p>難度：★★★★★　成本：★★★★★</p></div><div class="back"><h3>不是一般 SFT</h3><p>它不是問答資料，而是大量原始文本。適合建立專屬領域基礎模型。</p><p class="case-tag">坑：把它當 RAG 替代品，通常會花很多錢但效果不清楚。</p></div></div></div>
+  </div>
+</section>
+
+<section id="ch4">
+  <div class="section-title"><span class="num">04</span><h2>資料集設計：Fine-Tuning 成敗關鍵</h2></div>
+  <p class="lead">Fine-Tuning 的效果，通常不是取決於你用了多大的模型，而是取決於資料品質。資料要像「老師示範」，不是像「垃圾堆」。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>互動：資料品質檢查器</h3>
+      <label>問題 / Instruction</label><textarea id="inst" rows="3">請說明 MES 與 SAP 對帳的目的。</textarea>
+      <label>標準答案 / Output</label><textarea id="out" rows="6">MES 與 SAP 對帳的目的是確認現場生產、庫存、出貨與帳務資料是否一致，避免原物料、半成品、成品或廢線資料產生差異，影響庫存正確性、成本計算與管理決策。</textarea>
+      <button onclick="checkDataset()">檢查資料品質</button>
+      <div id="dq" class="result"></div>
+    </div>
+    <div class="card">
+      <h3>高品質資料的 7 個條件</h3>
+      <ol>
+        <li><b>任務明確：</b>不要讓模型猜你要摘要、分類還是建議。</li>
+        <li><b>答案完整：</b>要包含步驟、例外、注意事項。</li>
+        <li><b>格式一致：</b>如果要條列，就大多數資料都條列。</li>
+        <li><b>語氣一致：</b>正式、教學、客服、主管簡報要分清楚。</li>
+        <li><b>涵蓋反例：</b>不要只餵成功案例，也要餵錯誤與限制。</li>
+        <li><b>避免敏感資料：</b>姓名、電話、薪資、帳號、客戶機密要先清理。</li>
+        <li><b>可驗證：</b>答案最好能被專家確認，不要讓模型學到錯誤 SOP。</li>
+      </ol>
+    </div>
+  </div>
+  <div class="card note" style="margin-top:22px"><h3>資料量建議</h3><p>教學 PoC：30～100 筆可看流程。企業 PoC：300～1000 筆較合理。正式導入：依任務複雜度可能需要數千到數萬筆，並搭配測試集與人工評估。</p></div>
+</section>
+
+<section id="ch5">
+  <div class="section-title"><span class="num">05</span><h2>LoRA / QLoRA 實驗室</h2></div>
+  <p class="lead">LoRA 的核心概念是：不要更新整個大模型，只訓練少量額外參數。QLoRA 則是先把基礎模型壓縮成 4-bit，再做 LoRA，讓 Colab 也能跑。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>互動：LoRA 參數模擬器</h3>
+      <label>模型大小</label><select id="modelSize" onchange="calcLora()"><option value="1.5">1.5B</option><option value="3">3B</option><option value="7">7B</option><option value="14">14B</option></select>
+      <label>LoRA rank：r = <span id="rVal">16</span></label><input type="range" id="rank" min="4" max="64" step="4" value="16" oninput="calcLora()">
+      <label>訓練資料筆數</label><input id="rows" type="number" value="500" oninput="calcLora()">
+      <div class="grid g3" style="margin-top:16px">
+        <div class="metric"><strong id="vram">8 GB</strong><span>預估 VRAM</span></div>
+        <div class="metric"><strong id="time">45 分</strong><span>教學訓練時間</span></div>
+        <div class="metric"><strong id="risk">低</strong><span>過擬合風險</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>LoRA 參數怎麼理解？</h3>
+      <p><b>r：</b>LoRA 的容量。r 越大，可學的東西越多，但越吃記憶體，也越容易過擬合。</p>
+      <p><b>alpha：</b>LoRA 影響力縮放。常見設定是 r 的 2 倍。</p>
+      <p><b>dropout：</b>避免模型死背訓練資料。</p>
+      <p><b>target_modules：</b>決定 LoRA 插在哪些層。常見是 q_proj、v_proj、k_proj、o_proj，也可能包含 MLP 層。</p>
+      <div class="result"><b>教學建議：</b>Colab 案例先用 1.5B 或 3B 模型，r=8 或 r=16，訓練 1～3 epochs。</div>
+    </div>
+  </div>
+</section>
+
+<section id="ch6">
+  <div class="section-title"><span class="num">06</span><h2>DPO、ORPO、KTO、RLHF：讓模型知道什麼答案比較好</h2></div>
+  <p class="lead">SFT 教模型「標準答案長什麼樣」。DPO/ORPO/KTO/RLHF 則是在教模型「人比較喜歡哪種答案」。這對企業很重要，因為主管要的答案往往不是最長，而是最有決策價值。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>互動：你來當 DPO 評審</h3>
+      <p><b>問題：</b>銅重超標時，工程師應如何初步分析？</p>
+      <div class="result"><b>答案 A：</b>請重新檢查生產資料，必要時通知主管。</div>
+      <div class="result"><b>答案 B：</b>請先確認導體外徑、絞距、退火條件、材料批號與量測方式，再比對標準用銅量與歷史相似製令，最後判斷是否為設備、材料或製程參數造成。</div>
+      <button onclick="dpoPick('A')">選 A</button> <button class="green" onclick="dpoPick('B')">選 B</button>
+      <div id="dpoResult" class="result"></div>
+    </div>
+    <div class="card">
+      <h3>偏好訓練方法比較</h3>
+      <table class="table"><tr><th>方法</th><th>資料需求</th><th>白話解釋</th></tr>
+        <tr><td>DPO</td><td>chosen / rejected</td><td>給模型看哪個答案比較好。</td></tr>
+        <tr><td>ORPO</td><td>答案 + 偏好</td><td>把 SFT 與偏好對齊整合。</td></tr>
+        <tr><td>KTO</td><td>好 / 不好</td><td>像按讚倒讚，標註成本較低。</td></tr>
+        <tr><td>RLHF</td><td>人類評分 + 獎勵模型</td><td>最完整但成本最高。</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="ch7">
+  <div class="section-title"><span class="num">07</span><h2>製造業案例館：把技術放回真實場景</h2></div>
+  <p class="lead">以下案例以製造業、MES、戰情室、用銅量分析為背景，讓理解不是為了學技術而學技術，而是為了解決具體問題。</p>
+  <div class="grid g2">
+    <div class="card"><h3>案例 A：MES 新人客服助手</h3><p><span class="badge">SFT + LoRA</span></p><p><b>問題：</b>新人不熟 MES 操作與異常排除。</p><p><b>資料：</b>常見問題、SOP、標準處理流程、錯誤訊息範例。</p><p><b>效果：</b>模型回答更像資深 MES 顧問，會用固定流程引導。</p></div>
+    <div class="card"><h3>案例 B：銅用量決策支援</h3><p><span class="badge green">RAG + LoRA</span></p><p><b>問題：</b>需要查規格、製程卡、歷史製令與品質結果。</p><p><b>資料：</b>文件用 RAG 查詢；回答格式與分析框架用 LoRA 學習。</p><p><b>效果：</b>兼顧即時知識與穩定分析格式。</p></div>
+    <div class="card"><h3>案例 C：戰情室異常摘要</h3><p><span class="badge orange">RAG + DPO</span></p><p><b>問題：</b>主管不想看長篇報告，只要風險、原因、建議。</p><p><b>資料：</b>好摘要與壞摘要成對資料。</p><p><b>效果：</b>模型更懂「主管要看的重點」。</p></div>
+    <div class="card"><h3>案例 D：排程 AI 顧問</h3><p><span class="badge orange">DPO / RLHF</span></p><p><b>問題：</b>排程不只看數學最短路徑，也要符合現場經驗。</p><p><b>資料：</b>資深生管對不同方案的偏好評分。</p><p><b>效果：</b>模型逐步學會現場可接受的排程邏輯。</p></div>
+  </div>
+</section>
+
+<section id="ch8">
+  <div class="section-title"><span class="num">08</span><h2>Fine-Tuning 踩坑大全</h2></div>
+  <p class="lead">以下是企業導入最容易踩的坑。這一章建議課堂上一定要講，因為它比模型參數更重要。</p>
+  <div class="grid g3">
+    <div class="card warn"><h3>坑 1：把 Fine-Tuning 當資料庫</h3><p>模型不會可靠地記住所有文件細節。需要查最新文件、引用來源時，請用 RAG。</p></div>
+    <div class="card warn"><h3>坑 2：資料太少卻期待奇蹟</h3><p>20 筆資料只能示範流程，不足以產生穩定企業能力。</p></div>
+    <div class="card warn"><h3>坑 3：資料格式混亂</h3><p>有些回答條列、有些散文、有些過短，模型會學到混亂風格。</p></div>
+    <div class="card warn"><h3>坑 4：只餵成功案例</h3><p>模型會過度樂觀。應加入例外情況、無法判斷、需要人工確認的案例。</p></div>
+    <div class="card warn"><h3>坑 5：沒有測試集</h3><p>只看訓練資料回答變好是不夠的，要準備未看過的題目測試。</p></div>
+    <div class="card warn"><h3>坑 6：資料洩漏</h3><p>姓名、薪資、帳號、客戶資料、商業機密要先清理，尤其是要上雲端訓練時。</p></div>
+    <div class="card warn"><h3>坑 7：過度訓練</h3><p>epoch 太多可能讓模型死背資料，反而泛化能力下降。</p></div>
+    <div class="card warn"><h3>坑 8：只看漂亮 Demo</h3><p>正式導入要看錯誤率、穩定性、資料更新流程、權限與維運。</p></div>
+    <div class="card warn"><h3>坑 9：沒有定義成功指標</h3><p>要先定義：正確率、格式符合率、人工節省時間、客訴下降或決策品質。</p></div>
+  </div>
+</section>
+
+<section id="ch9">
+  <div class="section-title"><span class="num">09</span><h2>技術選型互動決策器</h2></div>
+  <p class="lead">選技術不要靠感覺。請根據資料是否更新、是否需要固定格式、是否需要偏好對齊、是否有大量語料來判斷。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>輸入你的需求</h3>
+      <label>資料是否經常更新？</label><select id="fresh"><option value="yes">是，需要最新資料</option><option value="no">否，資料相對固定</option></select>
+      <label>是否需要固定回答格式？</label><select id="format"><option value="yes">是</option><option value="no">否</option></select>
+      <label>是否需要符合主管或使用者偏好？</label><select id="pref"><option value="yes">是</option><option value="no">否</option></select>
+      <label>是否有大量領域文本？</label><select id="corpus"><option value="no">沒有</option><option value="yes">有，數十萬到百萬級文本</option></select>
+      <button onclick="recommend()">產生建議架構</button>
+    </div>
+    <div class="card"><h3>建議結果</h3><div id="rec" class="result">請輸入需求後產生建議。</div></div>
+  </div>
+</section>
+
+<section id="ch10">
+  <div class="section-title"><span class="num">10</span><h2>AI 架構師決策地圖：課堂總結</h2></div>
+  <p class="lead">最後請記住：Fine-Tuning 是企業 AI 落地的重要工具，但不是第一個工具，更不是唯一工具。</p>
+  <div class="timeline">
+    <div class="step"><h3>Step 1：先用 Prompt 驗證</h3><p>如果提示詞就能解決，不要急著微調。</p></div>
+    <div class="step"><h3>Step 2：需要查資料就用 RAG</h3><p>文件、報表、規範、最新狀態，應該進檢索系統。</p></div>
+    <div class="step"><h3>Step 3：需要固定行為才 Fine-Tune</h3><p>固定格式、語氣、分類、流程、角色行為，才是 SFT/LoRA 的強項。</p></div>
+    <div class="step"><h3>Step 4：需要偏好品質才 DPO</h3><p>當模型會回答但不夠好，用偏好資料教它什麼叫好。</p></div>
+    <div class="step"><h3>Step 5：大量領域語料才考慮 Continued Pretraining</h3><p>這通常是大型企業或模型團隊才需要的投資。</p></div>
+  </div>
+  <div class="card ok" style="margin-top:22px"><h3>一句話總結</h3><p>RAG 解決「知道什麼」，Fine-Tuning 解決「怎麼回答」，DPO 解決「哪種回答比較好」，Continued Pretraining 解決「模型是否熟悉這個領域語言」。</p></div>
+</section>
+
+<div class="footer">AI Fine-Tuning Lab</div>
+
+<script>
+function showAns(id){const el=document.getElementById(id); el.style.display = el.style.display==='block'?'none':'block';}
+function checkDataset(){
+  const inst=document.getElementById('inst').value.trim(); const out=document.getElementById('out').value.trim(); let score=40; let notes=[];
+  if(inst.length>12){score+=15;notes.push('✓ 問題描述具體');}else{notes.push('⚠ 問題太短，模型可能不清楚任務');}
+  if(out.length>80){score+=20;notes.push('✓ 答案有足夠細節');}else{notes.push('⚠ 答案偏短，建議補上步驟、原因或例外');}
+  if(/[123一二三、.]/.test(out)){score+=10;notes.push('✓ 答案包含結構化線索');}else{notes.push('⚠ 建議使用條列或固定段落');}
+  if(/應|需|確認|檢查|避免|建議/.test(out)){score+=10;notes.push('✓ 有可執行語氣');}else{notes.push('⚠ 可加入更明確的行動建議');}
+  if(/姓名|電話|薪資|身分證|帳號|密碼/.test(out+inst)){score-=25;notes.push('✗ 可能包含敏感資料，訓練前需清理');}
+  score=Math.max(0,Math.min(100,score));
+  document.getElementById('dq').innerHTML=`<div class="score">${score} 分</div><p>${notes.join('<br>')}</p>`;
+}
+function calcLora(){
+  const m=parseFloat(document.getElementById('modelSize').value); const r=parseInt(document.getElementById('rank').value); const rows=parseInt(document.getElementById('rows').value||0); document.getElementById('rVal').innerText=r;
+  const vram=Math.ceil(m*2.2 + r/12 + (m>7?4:2)); const time=Math.ceil((rows/100)*m*(r/16)*3); let risk='低'; if(rows<100 && r>=32) risk='高'; else if(rows<300 || r>=48) risk='中';
+  document.getElementById('vram').innerText=vram+' GB'; document.getElementById('time').innerText=Math.max(10,time)+' 分'; document.getElementById('risk').innerText=risk;
+}
+function dpoPick(x){
+  const box=document.getElementById('dpoResult');
+  if(x==='B') box.innerHTML='<b>選得好。</b>答案 B 比較像高品質 chosen answer，因為它提供具體檢查項目與分析順序。DPO 會用 B 當 chosen，A 當 rejected。';
+  else box.innerHTML='<b>這是常見低品質答案。</b>答案 A 太籠統，沒有可執行步驟。若主管常把 A 標為 rejected，模型會學會避免空泛回答。';
+}
+function recommend(){
+  const fresh=document.getElementById('fresh').value, format=document.getElementById('format').value, pref=document.getElementById('pref').value, corpus=document.getElementById('corpus').value; let methods=[], why=[];
+  if(fresh==='yes'){methods.push('RAG');why.push('資料需要更新與引用來源，應先用檢索增強生成。');}
+  if(format==='yes'){methods.push('SFT + LoRA/QLoRA');why.push('需要固定格式與任務行為，適合用監督式微調。');}
+  if(pref==='yes'){methods.push('DPO / ORPO / KTO');why.push('需要讓模型學會好壞答案與主管偏好。');}
+  if(corpus==='yes'){methods.push('Continued Pretraining（謹慎評估）');why.push('若有大量乾淨領域文本，可考慮讓模型熟悉領域語言。');}
+  if(methods.length===0){methods=['Prompt Engineering'];why=['需求相對簡單，先用提示詞工程驗證即可。'];}
+  document.getElementById('rec').innerHTML=`<h3>建議：${[...new Set(methods)].join(' + ')}</h3><p>${why.join('<br>')}</p><p><b>落地提醒：</b>先做小型 PoC，建立測試集與成功指標，再決定是否擴大訓練。</p>`;
+}
+calcLora(); checkDataset();
+</script>
+</body>
+</html>
